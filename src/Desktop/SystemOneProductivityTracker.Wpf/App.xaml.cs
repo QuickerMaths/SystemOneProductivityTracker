@@ -1,11 +1,11 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows;
 using SystemOneProductivityTracker.Application.Interfaces;
 using SystemOneProductivityTracker.Application.Services;
 using SystemOneProductivityTracker.Infrastructure;
-using SystemOneProductivityTracker.Infrastructure.Services;
 using SystemOneProductivityTracker.Wpf.ViewModels;
 using NotifyIcon = System.Windows.Forms.NotifyIcon;
 
@@ -22,6 +22,13 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        var polishCulture = CultureInfo.GetCultureInfo("pl-PL");
+        CultureInfo.DefaultThreadCurrentCulture = polishCulture;
+        CultureInfo.DefaultThreadCurrentUICulture = polishCulture;
+        CultureInfo.CurrentCulture = polishCulture;
+        CultureInfo.CurrentUICulture = polishCulture;
+        RegisterLocalizedResources();
+
         base.OnStartup(e);
 
         var configBuilder = new ConfigurationBuilder()
@@ -51,15 +58,16 @@ public partial class App : System.Windows.Application
         services.AddSingleton(Configuration);
 
         services.AddInfrastructure(Configuration);
-        services.AddSingleton<IProductivityDataStore, ProductivityDataStore>();
 
         services.AddSingleton<IAuthService, WpfAuthService>();
         services.AddSingleton<IJevClassficationService, JevClassifierService>();
 
         services.AddTransient<LoginViewModel>();
         services.AddTransient<DashboardViewModel>();
+        services.AddTransient<PlannedBlockViewModel>();
         services.AddSingleton<Func<LoginViewModel>>(sp => () => sp.GetRequiredService<LoginViewModel>());
         services.AddSingleton<Func<DashboardViewModel>>(sp => () => sp.GetRequiredService<DashboardViewModel>());
+        services.AddSingleton<Func<PlannedBlockViewModel>>(sp => () => sp.GetRequiredService<PlannedBlockViewModel>());
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<ActivityMonitorService>();
         services.AddSingleton<SessionRecorderService>();
@@ -100,8 +108,38 @@ public partial class App : System.Windows.Application
     private void CreateContextMenu()
     {
         _notifyIcon?.ContextMenuStrip = new ContextMenuStrip();
-        _notifyIcon?.ContextMenuStrip?.Items.Add("Open").Click += (s, e) => ShowMainWindow();
-        _notifyIcon?.ContextMenuStrip?.Items.Add("Exit").Click += (s, e) => ExitApplication();
+        _notifyIcon?.ContextMenuStrip?.Items.Add(Strings.TrayOpen).Click += (s, e) => ShowMainWindow();
+        _notifyIcon?.ContextMenuStrip?.Items.Add(Strings.TrayExit).Click += (s, e) => ExitApplication();
+    }
+
+    private void RegisterLocalizedResources()
+    {
+        var resources = new Dictionary<string, string>
+        {
+            [nameof(Strings.AppTitle)] = Strings.AppTitle,
+            [nameof(Strings.EmailLabel)] = Strings.EmailLabel,
+            [nameof(Strings.PasswordLabel)] = Strings.PasswordLabel,
+            [nameof(Strings.LoginButton)] = Strings.LoginButton,
+            [nameof(Strings.RegisterButton)] = Strings.RegisterButton,
+            [nameof(Strings.CreateBlockButton)] = Strings.CreateBlockButton,
+            [nameof(Strings.LogoutButton)] = Strings.LogoutButton,
+            [nameof(Strings.PlannedBlockTitle)] = Strings.PlannedBlockTitle,
+            [nameof(Strings.PlannedBlockTitleLabel)] = Strings.PlannedBlockTitleLabel,
+            [nameof(Strings.StartDateLabel)] = Strings.StartDateLabel,
+            [nameof(Strings.StartTimeLabel)] = Strings.StartTimeLabel,
+            [nameof(Strings.EndTimeLabel)] = Strings.EndTimeLabel,
+            [nameof(Strings.RecurrenceLabel)] = Strings.RecurrenceLabel,
+            [nameof(Strings.RepeatUntilLabel)] = Strings.RepeatUntilLabel,
+            [nameof(Strings.WeeklyDaysLabel)] = Strings.WeeklyDaysLabel,
+            [nameof(Strings.EnforcementLabel)] = Strings.EnforcementLabel,
+            [nameof(Strings.CancelButton)] = Strings.CancelButton,
+            [nameof(Strings.SaveBlockButton)] = Strings.SaveBlockButton
+        };
+
+        foreach (var resource in resources)
+        {
+            Resources[resource.Key] = resource.Value;
+        }
     }
 
 

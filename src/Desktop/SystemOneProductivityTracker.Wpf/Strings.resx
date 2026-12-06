@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>Monitor Produktywności</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>Otwórz</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>Zakończ</value></data>
+  <data name="EmailLabel" xml:space="preserve"><value>Adres e-mail</value></data>
+  <data name="PasswordLabel" xml:space="preserve"><value>Hasło</value></data>
+  <data name="LoginButton" xml:space="preserve"><value>Zaloguj się</value></data>
+  <data name="RegisterButton" xml:space="preserve"><value>Utwórz konto</value></data>
+  <data name="LoginPasswordRequired" xml:space="preserve"><value>Wprowadź hasło.</value></data>
+  <data name="LoginFailure" xml:space="preserve"><value>Nie udało się zalogować.</value></data>
+  <data name="RegisterPasswordRequired" xml:space="preserve"><value>Wprowadź hasło do rejestracji.</value></data>
+  <data name="RegisterFailure" xml:space="preserve"><value>Nie udało się utworzyć konta.</value></data>
+  <data name="DashboardWaiting" xml:space="preserve"><value>Oczekiwanie...</value></data>
+  <data name="WelcomeTextFormat" xml:space="preserve"><value>Zalogowano jako: {0}</value></data>
+  <data name="CreateBlockButton" xml:space="preserve"><value>Dodaj planowany blok</value></data>
+  <data name="LogoutButton" xml:space="preserve"><value>Wyloguj się</value></data>
+  <data name="PlannedBlockTitle" xml:space="preserve"><value>Dodaj planowany blok</value></data>
+  <data name="PlannedBlockTitleLabel" xml:space="preserve"><value>Tytuł</value></data>
+  <data name="StartDateLabel" xml:space="preserve"><value>Data rozpoczęcia</value></data>
+  <data name="StartTimeLabel" xml:space="preserve"><value>Czas rozpoczęcia</value></data>
+  <data name="EndTimeLabel" xml:space="preserve"><value>Czas zakończenia</value></data>
+  <data name="RecurrenceLabel" xml:space="preserve"><value>Powtarzanie</value></data>
+  <data name="RepeatUntilLabel" xml:space="preserve"><value>Powtarzaj do (opcjonalnie)</value></data>
+  <data name="WeeklyDaysLabel" xml:space="preserve"><value>Dni tygodnia</value></data>
+  <data name="EnforcementLabel" xml:space="preserve"><value>Tryb blokowania</value></data>
+  <data name="CancelButton" xml:space="preserve"><value>Anuluj</value></data>
+  <data name="SaveBlockButton" xml:space="preserve"><value>Zapisz blok</value></data>
+  <data name="RecurrenceNone" xml:space="preserve"><value>Brak</value></data>
+  <data name="RecurrenceDaily" xml:space="preserve"><value>Codziennie</value></data>
+  <data name="RecurrenceWeekly" xml:space="preserve"><value>Co tydzień</value></data>
+  <data name="EnforcementStrict" xml:space="preserve"><value>Blokada ścisła</value></data>
+  <data name="EnforcementSoft" xml:space="preserve"><value>Blokada miękka</value></data>
+  <data name="PlannedBlockTitleValidation" xml:space="preserve"><value>Podaj tytuł o długości do 150 znaków.</value></data>
+  <data name="PlannedBlockTimeValidation" xml:space="preserve"><value>Wprowadź poprawne czasy rozpoczęcia i zakończenia. Czasy nie mogą być takie same.</value></data>
+  <data name="PlannedBlockRepeatUntilValidation" xml:space="preserve"><value>Data końcowa powtarzania musi przypadać w dniu rozpoczęcia lub później.</value></data>
+  <data name="PlannedBlockWeeklyDaysValidation" xml:space="preserve"><value>Wybierz co najmniej jeden dzień tygodnia dla powtarzania tygodniowego.</value></data>
+  <data name="PlannedBlockAuthenticationValidation" xml:space="preserve"><value>Musisz zalogować się, aby utworzyć planowany blok.</value></data>
+  <data name="PlannedBlockOverlapValidation" xml:space="preserve"><value>Termin planowanego bloku nakłada się na inny blok.</value></data>
+  <data name="PlannedBlockSaveFailure" xml:space="preserve"><value>Nie udało się zapisać bloku. Spróbuj ponownie.</value></data>
+</root>

@@ -48,7 +48,7 @@ public sealed class LoginViewModel : ViewModelBase
         var password = (parameter as PasswordBox)?.Password ?? string.Empty;
         if (string.IsNullOrWhiteSpace(password))
         {
-            ErrorMessage = "Podaj hasło.";
+            ErrorMessage = Strings.LoginPasswordRequired;
             return;
         }
 
@@ -58,7 +58,7 @@ public sealed class LoginViewModel : ViewModelBase
         var result = await _authService.LoginAsync(Email.Trim(), password);
         if (!result.Succeeded)
         {
-            ErrorMessage = result.ErrorMessage ?? "Błąd logowania.";
+            ErrorMessage = result.ErrorMessage ?? Strings.LoginFailure;
         }
 
         IsBusy = false;
@@ -69,7 +69,7 @@ public sealed class LoginViewModel : ViewModelBase
         var password = (parameter as PasswordBox)?.Password ?? string.Empty;
         if (string.IsNullOrWhiteSpace(password))
         {
-            ErrorMessage = "Podaj hasło do rejestracji.";
+            ErrorMessage = Strings.RegisterPasswordRequired;
             return;
         }
 
@@ -79,7 +79,7 @@ public sealed class LoginViewModel : ViewModelBase
         var result = await _authService.RegisterAsync(Email.Trim(), password);
         if (!result.Succeeded)
         {
-            ErrorMessage = result.ErrorMessage ?? "Błąd rejestracji.";
+            ErrorMessage = result.ErrorMessage ?? Strings.RegisterFailure;
         }
 
         IsBusy = false;

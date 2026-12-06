@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using System.Globalization;
 using SystemOneProductivityTracker.Application.Interfaces;
 using SystemOneProductivityTracker.Application.Services;
 using SystemOneProductivityTracker.Wpf.Core;
@@ -10,10 +11,10 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
     private readonly IAuthService _authService;
     private readonly SessionRecorderService _sessionRecorder;
 
-    private string _currentActivityName = "Waiting...";
+    private string _currentActivityName = Strings.DashboardWaiting;
     private string _currentActivityDuration = "00:00:00";
 
-    public string WelcomeText => $"Zalogowany jako: {_authService.CurrentUserEmail}";
+    public string WelcomeText => string.Format(CultureInfo.CurrentCulture, Strings.WelcomeTextFormat, _authService.CurrentUserEmail);
 
     public string CurrentActivityName
     {
@@ -29,6 +30,9 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
 
     public ICommand LogoutCommand { get; }
     public ICommand ActionCommand { get; }
+    public ICommand CreatePlannedBlockCommand { get; }
+
+    public event Action? CreatePlannedBlockRequested;
 
     public DashboardViewModel(
         IAuthService authService,
@@ -45,6 +49,11 @@ public sealed class DashboardViewModel : ViewModelBase, IDisposable
             return Task.CompletedTask;
         });
         ActionCommand = new AsyncRelayCommand(ExecuteActionAsync);
+        CreatePlannedBlockCommand = new AsyncRelayCommand(_ =>
+        {
+            CreatePlannedBlockRequested?.Invoke();
+            return Task.CompletedTask;
+        });
     }
 
     private void OnCurrentActivityUpdated(string activityName, TimeSpan elapsed)
@@ -69,6 +78,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly IAuthService _authService;
     private readonly Func<LoginViewModel> _loginVmFactory;
     private readonly Func<DashboardViewModel> _dashboardVmFactory;
+    private readonly Func<PlannedBlockViewModel> _plannedBlockVmFactory;
     private ViewModelBase _currentViewModel = null!;
 
     public ViewModelBase CurrentViewModel
@@ -80,11 +90,13 @@ public sealed class MainViewModel : ViewModelBase
     public MainViewModel(
         IAuthService authService,
         Func<LoginViewModel> loginVmFactory,
-        Func<DashboardViewModel> dashboardVmFactory)
+        Func<DashboardViewModel> dashboardVmFactory,
+        Func<PlannedBlockViewModel> plannedBlockVmFactory)
     {
         _authService = authService;
         _loginVmFactory = loginVmFactory;
         _dashboardVmFactory = dashboardVmFactory;
+        _plannedBlockVmFactory = plannedBlockVmFactory;
 
         _authService.AuthenticationStateChanged += OnAuthStateChanged;
         OnAuthStateChanged();
@@ -92,13 +104,36 @@ public sealed class MainViewModel : ViewModelBase
 
     private void OnAuthStateChanged()
     {
-        if (_currentViewModel is IDisposable disposable)
+        if (_authService.IsAuthenticated)
+        {
+            ShowDashboard();
+            return;
+        }
+
+        SetCurrentViewModel(_loginVmFactory());
+    }
+
+    private void ShowDashboard()
+    {
+        var dashboard = _dashboardVmFactory();
+        dashboard.CreatePlannedBlockRequested += ShowPlannedBlockForm;
+        SetCurrentViewModel(dashboard);
+    }
+
+    private void ShowPlannedBlockForm()
+    {
+        var plannedBlock = _plannedBlockVmFactory();
+        plannedBlock.CloseRequested += ShowDashboard;
+        SetCurrentViewModel(plannedBlock);
+    }
+
+    private void SetCurrentViewModel(ViewModelBase viewModel)
+    {
+        if (CurrentViewModel is IDisposable disposable)
         {
             disposable.Dispose();
         }
 
-        CurrentViewModel = _authService.IsAuthenticated
-            ? _dashboardVmFactory()
-            : _loginVmFactory();
+        CurrentViewModel = viewModel;
     }
 }

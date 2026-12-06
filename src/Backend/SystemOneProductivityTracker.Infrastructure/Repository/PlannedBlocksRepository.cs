@@ -3,13 +3,13 @@ using SystemOneProductivityTracker.Application.Interfaces;
 using SystemOneProductivityTracker.Domain.Entities;
 using SystemOneProductivityTracker.Infrastructure.Persistence;
 
-namespace SystemOneProductivityTracker.Infrastructure.Services;
+namespace SystemOneProductivityTracker.Infrastructure.Repository;
 
-public sealed class ProductivityDataStore : IProductivityDataStore
+public sealed class PlannedBlocksRepository : IPlannedBlockRepository
 {
     private readonly IDbContextFactory<SystemOneProductivityTrackerDbContext> _contextFactory;
 
-    public ProductivityDataStore(IDbContextFactory<SystemOneProductivityTrackerDbContext> contextFactory)
+    public PlannedBlocksRepository(IDbContextFactory<SystemOneProductivityTrackerDbContext> contextFactory)
     {
         _contextFactory = contextFactory;
     }
@@ -29,26 +29,10 @@ public sealed class ProductivityDataStore : IProductivityDataStore
             .ToListAsync();
     }
 
-    public async Task<List<TrackedApp>> LoadTrackedAppsAsync(string userId)
+    public async Task AddPlannedBlockAsync(PlannedBlock plannedBlock)
     {
         await using var db = await _contextFactory.CreateDbContextAsync();
-        return await db.TrackedApps
-            .Where(x => x.UserId == userId)
-            .AsNoTracking()
-            .ToListAsync();
-    }
-
-    public async Task AddTrackedAppAsync(TrackedApp trackedApp)
-    {
-        await using var db = await _contextFactory.CreateDbContextAsync();
-        db.TrackedApps.Add(trackedApp);
-        await db.SaveChangesAsync();
-    }
-
-    public async Task SaveActivitySessionAsync(ActivitySession session)
-    {
-        await using var db = await _contextFactory.CreateDbContextAsync();
-        db.ActivitySessions.Add(session);
+        db.PlannedBlocks.Add(plannedBlock);
         await db.SaveChangesAsync();
     }
 }

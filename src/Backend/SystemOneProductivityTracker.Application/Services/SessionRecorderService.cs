@@ -9,7 +9,8 @@ public sealed class SessionRecorderService
     private readonly ActivityMonitorService _monitor;
     private readonly IAuthService _authService;
     private readonly IJevClassficationService _classifier;
-    private readonly IProductivityDataStore _dataStore;
+    private readonly ITrackedAppRepository _trackedAppRepository;
+    private readonly IActivitySessionRepository _activitySessionRepository;
     private readonly SemaphoreSlim _syncLock = new(1, 1);
     private readonly object _stateLock = new();
     private readonly Dictionary<string, TrackedApp> _trackedAppsCache = new(StringComparer.OrdinalIgnoreCase);
@@ -22,12 +23,14 @@ public sealed class SessionRecorderService
         ActivityMonitorService monitor,
         IAuthService authService,
         IJevClassficationService classifier,
-        IProductivityDataStore dataStore)
+        ITrackedAppRepository trackedAppRepository,
+        IActivitySessionRepository activitySessionRepository)
     {
         _monitor = monitor;
         _authService = authService;
         _classifier = classifier;
-        _dataStore = dataStore;
+        _trackedAppRepository = trackedAppRepository;
+        _activitySessionRepository = activitySessionRepository;
 
         _authService.AuthenticationStateChanged += OnAuthStateChanged;
         _monitor.SpanshotCaptured += OnSnapShotCaptured;
@@ -50,7 +53,7 @@ public sealed class SessionRecorderService
 
     private async Task LoadUserAppsCacheAsync(string userId)
     {
-        var userApps = await _dataStore.LoadTrackedAppsAsync(userId);
+        var userApps = await _trackedAppRepository.LoadTrackedAppsAsync(userId);
 
         _trackedAppsCache.Clear();
         foreach (var app in userApps)
@@ -132,7 +135,7 @@ public sealed class SessionRecorderService
             AppCategoryId = null
         };
 
-        await _dataStore.AddTrackedAppAsync(newApp);
+        await _trackedAppRepository.AddTrackedAppAsync(newApp);
         Debug.WriteLine($"New tracked app: {snapshot.DisplayName ?? snapshot.ProcessName}");
 
         _trackedAppsCache[newApp.ProcessName] = newApp;
@@ -147,7 +150,7 @@ public sealed class SessionRecorderService
         var (sessionToFlush, processName) = snapshot.Value;
 
         await _classifier.ClassifyAppAsync(JevRequest(processName, sessionToFlush.WindowTitle));
-        await _dataStore.SaveActivitySessionAsync(sessionToFlush);
+        await _activitySessionRepository.SaveActivitySessionAsync(sessionToFlush);
 
         Debug.WriteLine("Session flushed");
 

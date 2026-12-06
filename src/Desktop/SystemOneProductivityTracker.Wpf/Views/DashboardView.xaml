@@ -3,8 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               Background="#1E1E2E">
     <Grid>
-        <TextBlock Foreground="White" Text="{Binding CurrentActivityName}" FontWeight="Bold" />
-        <TextBlock Foreground="White" Text="{Binding CurrentActivityDuration}" />
-        <Button Content="Wyloguj" Command="{Binding LogoutCommand}" Padding="12,6"/>
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Foreground="#A6ADC8" Text="{Binding WelcomeText}" Margin="0,0,0,16" />
+            <TextBlock Foreground="White" Text="{Binding CurrentActivityName}" FontWeight="Bold" Margin="0,0,0,8" />
+            <TextBlock Foreground="White" Text="{Binding CurrentActivityDuration}" Margin="0,0,0,24" />
+            <Button Content="{DynamicResource CreateBlockButton}" Command="{Binding CreatePlannedBlockCommand}" Padding="12,6" Margin="0,0,0,8" />
+            <Button Content="{DynamicResource LogoutButton}" Command="{Binding LogoutCommand}" Padding="12,6"/>
+        </StackPanel>
     </Grid>
 </UserControl>

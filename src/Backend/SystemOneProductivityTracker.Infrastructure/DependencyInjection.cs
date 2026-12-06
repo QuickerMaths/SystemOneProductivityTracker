@@ -5,7 +5,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
+using SystemOneProductivityTracker.Application.Interfaces;
+using SystemOneProductivityTracker.Infrastructure.Identity;
 using SystemOneProductivityTracker.Infrastructure.Persistence;
+using SystemOneProductivityTracker.Infrastructure.Repository;
 
 namespace SystemOneProductivityTracker.Infrastructure;
 
@@ -37,6 +40,9 @@ public static class DependencyInjection
                     errorNumbersToAdd: null);
             }));
 
+        services.AddSingleton<IPlannedBlockRepository, PlannedBlocksRepository>();
+        services.AddSingleton<ITrackedAppRepository, TrackedAppsRepository>();
+        services.AddSingleton<IActivitySessionRepository, ActivitySessionsRepository>();
 
         services.AddLogging();
         services.AddDataProtection();
@@ -49,6 +55,7 @@ public static class DependencyInjection
             options.User.RequireUniqueEmail = true;
         })
             .AddEntityFrameworkStores<SystemOneProductivityTrackerDbContext>()
+            .AddErrorDescriber<PolishIdentityErrorDescriber>()
             .AddApiEndpoints();
 
         var apiKey = configuration["TypeSafe:ApiKey"]

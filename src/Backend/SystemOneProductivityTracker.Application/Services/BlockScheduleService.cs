@@ -5,12 +5,12 @@ namespace SystemOneProductivityTracker.Application.Services;
 
 public sealed class BlockScheduleService : IBlockScheduleService
 {
-    private readonly IProductivityDataStore _dataStore;
+    private readonly IPlannedBlockRepository _plannedBlockRepository;
     private readonly IAuthService _auth;
 
-    public BlockScheduleService(IProductivityDataStore dataStore, IAuthService auth)
+    public BlockScheduleService(IPlannedBlockRepository plannedBlockRepository, IAuthService auth)
     {
-        _dataStore = dataStore;
+        _plannedBlockRepository = plannedBlockRepository;
         _auth = auth;
     }
 
@@ -51,6 +51,6 @@ public sealed class BlockScheduleService : IBlockScheduleService
 
     public Task<List<PlannedBlock>> LoadBlocksAsync(DateOnly from, DateOnly to)
     {
-        return _dataStore.LoadPlannedBlocksAsync(_auth.CurrentUserId, from, to);
+        return _plannedBlockRepository.LoadPlannedBlocksAsync(_auth.CurrentUserId, from, to);
     }
 }

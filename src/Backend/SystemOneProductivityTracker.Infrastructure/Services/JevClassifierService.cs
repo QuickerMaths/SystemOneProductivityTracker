@@ -11,9 +11,8 @@ namespace SystemOneProductivityTracker.Application.Services
 {
     sealed class AppClassification : SystemOneResponse
     {
-        //public NoulAnswer Blocked { get; set; } = null!;
+        // public NoulAnswer Blocked { get; set; } = null!;
         public ChoiceAnswer Classification { get; set; } = null!;
-        //[OptionalAnswer] public ScoreAnswer? Urgency { get; set; }
     }
 
     public sealed class JevClassifierService : IJevClassficationService
@@ -37,8 +36,6 @@ namespace SystemOneProductivityTracker.Application.Services
 
         public async Task ClassifyAppAsync(JevClassificationRequest request)
         {
-            // TODO: porzebana będzie implementacja lokalnej bazy dla każdego usera
-            // żeby aplikacja działała bez dostępu do internetu 
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             // TODO: narazie wczytujemy kategorie przy każdym requescie
