@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SystemOneProductivityTracker.Domain.Entities;
+using SystemOneProductivityTracker.Domain.Enums;
 
 namespace SystemOneProductivityTracker.Infrastructure.Persistence;
 
@@ -17,6 +18,7 @@ public sealed class SystemOneProductivityTrackerDbContext : IdentityDbContext<Id
     public DbSet<AppCategory> AppCategories => Set<AppCategory>();
     public DbSet<BlockEvent> BlockEvents => Set<BlockEvent>();
     public DbSet<PlannedBlock> PlannedBlocks => Set<PlannedBlock>();
+    public DbSet<PlannedBlockDay> PlannedBlockDays => Set<PlannedBlockDay>();
     public DbSet<TrackedApp> TrackedApps => Set<TrackedApp>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -86,9 +88,17 @@ internal sealed class TrackedAppConfiguration : IEntityTypeConfiguration<Tracked
             .HasMaxLength(200)
             .IsRequired(false);
 
-        builder.Property(e => e.IsAllwaysAllowed)
+        builder.Property(e => e.IsAlwaysAllowed)
             .HasDefaultValue(false)
             .IsRequired();
+
+        builder.Property(e => e.CategorySource)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .IsRequired(false);
+
+        builder.Property(e => e.CategoryConfidence)
+            .IsRequired(false);
 
         builder.HasOne(e => e.AppCategory)
             .WithMany(c => c.TrackedApps)
@@ -135,7 +145,26 @@ internal sealed class AppCategoryConfiguration : IEntityTypeConfiguration<AppCat
             .HasForeignKey(e => e.UserId)
             .OnDelete(DeleteBehavior.Cascade)
             .IsRequired(false);
+
+        builder.HasData(
+            Seed("00000000-0000-0000-0000-000000000001", "Programowanie", true, "#3B82F6"),
+            Seed("00000000-0000-0000-0000-000000000002", "Nauka", true, "#10B981"),
+            Seed("00000000-0000-0000-0000-000000000003", "Biuro", true, "#6366F1"),
+            Seed("00000000-0000-0000-0000-000000000004", "Komunikacja", false, "#F59E0B"),
+            Seed("00000000-0000-0000-0000-000000000005", "Przeglądarka", false, "#06B6D4"),
+            Seed("00000000-0000-0000-0000-000000000006", "Gry", false, "#EF4444"),
+            Seed("00000000-0000-0000-0000-000000000007", "Rozrywka", false, "#EC4899"),
+            Seed("00000000-0000-0000-0000-000000000008", "System", false, "#6B7280"),
+            Seed("00000000-0000-0000-0000-000000000009", "Inne", false, "#9CA3AF"));
     }
+
+    private static object Seed(string id, string name, bool productive, string color) => new
+    {
+        AppCategoryId = id,
+        Name = name,
+        IsProductive = productive,
+        ColorHex = color
+    };
 }
 
 internal sealed class BlockEventConfiguration : IEntityTypeConfiguration<BlockEvent>
@@ -148,9 +177,15 @@ internal sealed class BlockEventConfiguration : IEntityTypeConfiguration<BlockEv
             .Property(e => e.BlockEventId)
             .HasMaxLength(36);
 
-        builder.Property(e => e.OccuredAt)
+        builder.Property(e => e.OccurredAt)
             .HasDefaultValueSql("GETUTCDATE()")
             .IsRequired();
+
+        builder.Property(e => e.NotificationShown)
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.HasIndex(e => new { e.UserId, e.OccurredAt });
 
         builder.Property(e => e.ActionType)
             .HasConversion<string>()
@@ -191,18 +226,46 @@ internal sealed class PlannedBlockConfiguration : IEntityTypeConfiguration<Plann
             .HasMaxLength(150)
             .IsRequired();
 
+        builder.Property(e => e.StartDate)
+            .HasColumnType("date")
+            .IsRequired();
+
         builder.Property(e => e.StartTime)
-            .HasDefaultValueSql("GETUTCDATE()")
+            .HasColumnType("time(0)")
             .IsRequired();
 
         builder.Property(e => e.EndTime)
-            .HasDefaultValueSql("GETUTCDATE()")
+            .HasColumnType("time(0)")
             .IsRequired();
+
+        builder.Property(e => e.RecurrenceType)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(RecurrenceType.None)
+            .IsRequired();
+
+        builder.Property(e => e.RepeatUntil)
+            .HasColumnType("date")
+            .IsRequired(false);
 
         builder.Property(e => e.StrictMode)
             .HasConversion<string>()
             .HasMaxLength(50)
             .IsRequired();
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_PlannedBlocks_Times", "[StartTime] <> [EndTime]");
+            t.HasCheckConstraint("CK_PlannedBlocks_RecurrenceType",
+                "[RecurrenceType] IN ('None', 'Daily', 'Weekly')");
+            t.HasCheckConstraint("CK_PlannedBlocks_RepeatUntil",
+                "[RepeatUntil] IS NULL OR ([RecurrenceType] <> 'None' AND [RepeatUntil] >= [StartDate])");
+        });
+
+        builder.HasMany(e => e.Days)
+            .WithOne(d => d.PlannedBlock)
+            .HasForeignKey(d => d.PlannedBlockId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(e => e.AllowedCategories)
             .WithMany();
@@ -215,5 +278,22 @@ internal sealed class PlannedBlockConfiguration : IEntityTypeConfiguration<Plann
             .HasForeignKey(e => e.UserId)
             .OnDelete(DeleteBehavior.Restrict)
             .IsRequired();
+    }
+}
+
+internal sealed class PlannedBlockDayConfiguration : IEntityTypeConfiguration<PlannedBlockDay>
+{
+    public void Configure(EntityTypeBuilder<PlannedBlockDay> builder)
+    {
+        builder.HasKey(e => new { e.PlannedBlockId, e.DayOfWeek });
+
+        builder.Property(e => e.PlannedBlockId)
+            .HasMaxLength(36);
+
+        builder.Property(e => e.DayOfWeek)
+            .HasConversion<byte>()
+            .IsRequired();
+
+        builder.ToTable(t => t.HasCheckConstraint("CK_PlannedBlockDays_DayOfWeek", "[DayOfWeek] BETWEEN 0 AND 6"));
     }
 }

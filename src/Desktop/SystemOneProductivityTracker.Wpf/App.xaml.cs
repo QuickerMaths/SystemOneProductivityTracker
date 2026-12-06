@@ -5,7 +5,7 @@ using System.Windows;
 using SystemOneProductivityTracker.Application.Interfaces;
 using SystemOneProductivityTracker.Application.Services;
 using SystemOneProductivityTracker.Infrastructure;
-using SystemOneProductivityTracker.Wpf.Services;
+using SystemOneProductivityTracker.Infrastructure.Services;
 using SystemOneProductivityTracker.Wpf.ViewModels;
 using NotifyIcon = System.Windows.Forms.NotifyIcon;
 
@@ -51,6 +51,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton(Configuration);
 
         services.AddInfrastructure(Configuration);
+        services.AddSingleton<IProductivityDataStore, ProductivityDataStore>();
 
         services.AddSingleton<IAuthService, WpfAuthService>();
         services.AddSingleton<IJevClassficationService, JevClassifierService>();
@@ -62,6 +63,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<ActivityMonitorService>();
         services.AddSingleton<SessionRecorderService>();
+        services.AddSingleton<IBlockScheduleService, BlockScheduleService>();
 
         services.AddSingleton<MainWindow>();
     }

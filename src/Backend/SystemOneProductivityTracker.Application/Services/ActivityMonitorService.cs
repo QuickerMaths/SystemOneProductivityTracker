@@ -1,13 +1,12 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using SystemOneProductivityTracker.Wpf.Native;
 
-namespace SystemOneProductivityTracker.Wpf.Services;
+namespace SystemOneProductivityTracker.Application.Services;
 
 public record struct ActiveWindowSnapshot(int Id, string ProcessName, string? WindowTitle, string? DisplayName, bool IsIdle);
 
-public sealed class ActivityMonitorService: IDisposable
+public sealed class ActivityMonitorService : IDisposable
 {
     private readonly TimeSpan _pollInterval = TimeSpan.FromSeconds(1);
     private readonly TimeSpan _idleThreshold = TimeSpan.FromSeconds(2);
@@ -35,30 +34,31 @@ public sealed class ActivityMonitorService: IDisposable
     {
         using var timer = new PeriodicTimer(_pollInterval);
 
-        while(await timer.WaitForNextTickAsync(cancellationToken))
+        while (await timer.WaitForNextTickAsync(cancellationToken))
         {
             var snapshot = SampleCurrentWindow();
-            if(snapshot is not null)
+            if (snapshot is not null)
             {
                 SpanshotCaptured?.Invoke(snapshot.Value);
             }
         }
     }
 
-    private  ActiveWindowSnapshot? SampleCurrentWindow()
+    private ActiveWindowSnapshot? SampleCurrentWindow()
     {
         bool isIdle = GetIdleTime() >= _idleThreshold;
 
         nint hWnd = Win32Api.GetForegroundWindow();
         if (hWnd == nint.Zero) return null;
 
-        Win32Api.GetWindowThreadProcessId(hWnd, out uint processId);
+        uint processId = 0;
+        Win32Api.GetWindowThreadProcessId(hWnd, out processId);
         if (processId == 0) return null;
 
         try
         {
-            using Process process = Process.GetProcessById((int) processId);
-            
+            using Process process = Process.GetProcessById((int)processId);
+
             string processName = process.ProcessName;
             string? windowTitle = string.IsNullOrWhiteSpace(process.MainWindowTitle)
                 ? null
@@ -107,4 +107,25 @@ public sealed class ActivityMonitorService: IDisposable
     }
 
     public void Dispose() => Stop();
+
+}
+
+internal static partial class Win32Api
+{
+    [StructLayout(LayoutKind.Sequential)]
+    public struct LASTINPUTINFO
+    {
+        public uint cbSize;
+        public uint dwTime;
+    }
+
+    [LibraryImport("user32.dll")]
+    public static partial nint GetForegroundWindow();
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    public static partial uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetLastInputInfo(ref LASTINPUTINFO plii);
 }

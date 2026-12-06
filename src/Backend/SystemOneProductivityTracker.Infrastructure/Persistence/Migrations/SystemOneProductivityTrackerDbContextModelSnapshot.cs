@@ -323,6 +323,71 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("AppCategories");
+
+                    b.HasData(
+                        new
+                        {
+                            AppCategoryId = "00000000-0000-0000-0000-000000000001",
+                            ColorHex = "#3B82F6",
+                            IsProductive = true,
+                            Name = "Programowanie"
+                        },
+                        new
+                        {
+                            AppCategoryId = "00000000-0000-0000-0000-000000000002",
+                            ColorHex = "#10B981",
+                            IsProductive = true,
+                            Name = "Nauka"
+                        },
+                        new
+                        {
+                            AppCategoryId = "00000000-0000-0000-0000-000000000003",
+                            ColorHex = "#6366F1",
+                            IsProductive = true,
+                            Name = "Biuro"
+                        },
+                        new
+                        {
+                            AppCategoryId = "00000000-0000-0000-0000-000000000004",
+                            ColorHex = "#F59E0B",
+                            IsProductive = false,
+                            Name = "Komunikacja"
+                        },
+                        new
+                        {
+                            AppCategoryId = "00000000-0000-0000-0000-000000000005",
+                            ColorHex = "#06B6D4",
+                            IsProductive = false,
+                            Name = "Przeglądarka"
+                        },
+                        new
+                        {
+                            AppCategoryId = "00000000-0000-0000-0000-000000000006",
+                            ColorHex = "#EF4444",
+                            IsProductive = false,
+                            Name = "Gry"
+                        },
+                        new
+                        {
+                            AppCategoryId = "00000000-0000-0000-0000-000000000007",
+                            ColorHex = "#EC4899",
+                            IsProductive = false,
+                            Name = "Rozrywka"
+                        },
+                        new
+                        {
+                            AppCategoryId = "00000000-0000-0000-0000-000000000008",
+                            ColorHex = "#6B7280",
+                            IsProductive = false,
+                            Name = "System"
+                        },
+                        new
+                        {
+                            AppCategoryId = "00000000-0000-0000-0000-000000000009",
+                            ColorHex = "#9CA3AF",
+                            IsProductive = false,
+                            Name = "Inne"
+                        });
                 });
 
             modelBuilder.Entity("SystemOneProductivityTracker.Domain.Entities.BlockEvent", b =>
@@ -336,7 +401,12 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<DateTime>("OccuredAt")
+                    b.Property<bool>("NotificationShown")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime>("OccurredAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
@@ -358,7 +428,7 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TrackedAppId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "OccurredAt");
 
                     b.ToTable("BlockEvents");
                 });
@@ -369,15 +439,24 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(36)
                         .HasColumnType("nvarchar(36)");
 
-                    b.Property<DateTime>("EndTime")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETUTCDATE()");
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time(0)");
 
-                    b.Property<DateTime>("StartTime")
+                    b.Property<string>("RecurrenceType")
+                        .IsRequired()
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETUTCDATE()");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("None");
+
+                    b.Property<DateOnly?>("RepeatUntil")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time(0)");
 
                     b.Property<string>("StrictMode")
                         .IsRequired()
@@ -397,7 +476,31 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("PlannedBlocks");
+                    b.ToTable("PlannedBlocks", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlannedBlocks_RecurrenceType", "[RecurrenceType] IN ('None', 'Daily', 'Weekly')");
+
+                            t.HasCheckConstraint("CK_PlannedBlocks_RepeatUntil", "[RepeatUntil] IS NULL OR ([RecurrenceType] <> 'None' AND [RepeatUntil] >= [StartDate])");
+
+                            t.HasCheckConstraint("CK_PlannedBlocks_Times", "[StartTime] <> [EndTime]");
+                        });
+                });
+
+            modelBuilder.Entity("SystemOneProductivityTracker.Domain.Entities.PlannedBlockDay", b =>
+                {
+                    b.Property<string>("PlannedBlockId")
+                        .HasMaxLength(36)
+                        .HasColumnType("nvarchar(36)");
+
+                    b.Property<byte>("DayOfWeek")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("PlannedBlockId", "DayOfWeek");
+
+                    b.ToTable("PlannedBlockDays", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlannedBlockDays_DayOfWeek", "[DayOfWeek] BETWEEN 0 AND 6");
+                        });
                 });
 
             modelBuilder.Entity("SystemOneProductivityTracker.Domain.Entities.TrackedApp", b =>
@@ -409,11 +512,18 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                     b.Property<string>("AppCategoryId")
                         .HasColumnType("nvarchar(36)");
 
+                    b.Property<double?>("CategoryConfidence")
+                        .HasColumnType("float");
+
+                    b.Property<string>("CategorySource")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("DisplayName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<bool>("IsAllwaysAllowed")
+                    b.Property<bool>("IsAlwaysAllowed")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
@@ -576,6 +686,17 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SystemOneProductivityTracker.Domain.Entities.PlannedBlockDay", b =>
+                {
+                    b.HasOne("SystemOneProductivityTracker.Domain.Entities.PlannedBlock", "PlannedBlock")
+                        .WithMany("Days")
+                        .HasForeignKey("PlannedBlockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PlannedBlock");
+                });
+
             modelBuilder.Entity("SystemOneProductivityTracker.Domain.Entities.TrackedApp", b =>
                 {
                     b.HasOne("SystemOneProductivityTracker.Domain.Entities.AppCategory", "AppCategory")
@@ -600,6 +721,8 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("SystemOneProductivityTracker.Domain.Entities.PlannedBlock", b =>
                 {
                     b.Navigation("BlockEvents");
+
+                    b.Navigation("Days");
                 });
 
             modelBuilder.Entity("SystemOneProductivityTracker.Domain.Entities.TrackedApp", b =>

@@ -1,9 +1,10 @@
 <UserControl x:Class="SystemOneProductivityTracker.Wpf.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="#1E1E2E" Foreground="White">
+              Background="#1E1E2E">
     <Grid>
-        <TextBlock Text="{Binding CurrentActivityName}" FontWeight="Bold" />
-        <TextBlock Text="{Binding CurrentActivityDuration}" />
+        <TextBlock Foreground="White" Text="{Binding CurrentActivityName}" FontWeight="Bold" />
+        <TextBlock Foreground="White" Text="{Binding CurrentActivityDuration}" />
+        <Button Content="Wyloguj" Command="{Binding LogoutCommand}" Padding="12,6"/>
     </Grid>
 </UserControl>

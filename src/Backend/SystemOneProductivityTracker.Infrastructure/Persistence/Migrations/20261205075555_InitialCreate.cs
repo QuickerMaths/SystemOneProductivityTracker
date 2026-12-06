@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
+
 namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
@@ -183,14 +185,22 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                 {
                     PlannedBlockId = table.Column<string>(type: "nvarchar(36)", maxLength: 36, nullable: false),
                     Title = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
-                    StartTime = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
-                    EndTime = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
+                    StartDate = table.Column<DateOnly>(type: "date", nullable: false),
+                    StartTime = table.Column<TimeOnly>(type: "time(0)", nullable: false),
+                    EndTime = table.Column<TimeOnly>(type: "time(0)", nullable: false),
+                    RecurrenceType = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false, defaultValue: "None"),
+                    RecurrenceDays = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
+                    RepeatUntil = table.Column<DateOnly>(type: "date", nullable: true),
                     StrictMode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     UserId = table.Column<string>(type: "nvarchar(450)", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_PlannedBlocks", x => x.PlannedBlockId);
+                    table.CheckConstraint("CK_PlannedBlocks_RecurrenceDays", "([RecurrenceType] = 'Weekly' AND [RecurrenceDays] BETWEEN 1 AND 127) OR ([RecurrenceType] <> 'Weekly' AND [RecurrenceDays] = 0)");
+                    table.CheckConstraint("CK_PlannedBlocks_RecurrenceType", "[RecurrenceType] IN ('None', 'Daily', 'Weekly')");
+                    table.CheckConstraint("CK_PlannedBlocks_RepeatUntil", "[RepeatUntil] IS NULL OR ([RecurrenceType] <> 'None' AND [RepeatUntil] >= [StartDate])");
+                    table.CheckConstraint("CK_PlannedBlocks_Times", "[StartTime] <> [EndTime]");
                     table.ForeignKey(
                         name: "FK_PlannedBlocks_AspNetUsers_UserId",
                         column: x => x.UserId,
@@ -206,7 +216,9 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                     TrackedAppId = table.Column<string>(type: "nvarchar(36)", maxLength: 36, nullable: false),
                     ProcessName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     DisplayName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    IsAllwaysAllowed = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    IsAlwaysAllowed = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    CategorySource = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
+                    CategoryConfidence = table.Column<double>(type: "float", nullable: true),
                     UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     AppCategoryId = table.Column<string>(type: "nvarchar(36)", nullable: true)
                 },
@@ -284,8 +296,9 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                 columns: table => new
                 {
                     BlockEventId = table.Column<string>(type: "nvarchar(36)", maxLength: 36, nullable: false),
-                    OccuredAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
+                    OccurredAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
                     ActionType = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    NotificationShown = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     PlannedBlockId = table.Column<string>(type: "nvarchar(36)", nullable: true),
                     TrackedAppId = table.Column<string>(type: "nvarchar(36)", nullable: false)
@@ -335,6 +348,29 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                         principalTable: "TrackedApps",
                         principalColumn: "TrackedAppId",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.InsertData(
+                table: "AppCategories",
+                columns: new[] { "AppCategoryId", "ColorHex", "IsProductive", "Name", "UserId" },
+                values: new object[,]
+                {
+                    { "00000000-0000-0000-0000-000000000001", "#3B82F6", true, "Programowanie", null },
+                    { "00000000-0000-0000-0000-000000000002", "#10B981", true, "Nauka", null },
+                    { "00000000-0000-0000-0000-000000000003", "#6366F1", true, "Biuro", null }
+                });
+
+            migrationBuilder.InsertData(
+                table: "AppCategories",
+                columns: new[] { "AppCategoryId", "ColorHex", "Name", "UserId" },
+                values: new object[,]
+                {
+                    { "00000000-0000-0000-0000-000000000004", "#F59E0B", "Komunikacja", null },
+                    { "00000000-0000-0000-0000-000000000005", "#06B6D4", "Przeglądarka", null },
+                    { "00000000-0000-0000-0000-000000000006", "#EF4444", "Gry", null },
+                    { "00000000-0000-0000-0000-000000000007", "#EC4899", "Rozrywka", null },
+                    { "00000000-0000-0000-0000-000000000008", "#6B7280", "System", null },
+                    { "00000000-0000-0000-0000-000000000009", "#9CA3AF", "Inne", null }
                 });
 
             migrationBuilder.CreateIndex(
@@ -407,9 +443,9 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                 column: "TrackedAppId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_BlockEvents_UserId",
+                name: "IX_BlockEvents_UserId_OccurredAt",
                 table: "BlockEvents",
-                column: "UserId");
+                columns: new[] { "UserId", "OccurredAt" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_PlannedBlocks_UserId",

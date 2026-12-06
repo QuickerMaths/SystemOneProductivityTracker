@@ -1,7 +1,7 @@
 using System.Windows.Input;
 using SystemOneProductivityTracker.Application.Interfaces;
+using SystemOneProductivityTracker.Application.Services;
 using SystemOneProductivityTracker.Wpf.Core;
-using SystemOneProductivityTracker.Wpf.Services;
 
 namespace SystemOneProductivityTracker.Wpf.ViewModels;
 
