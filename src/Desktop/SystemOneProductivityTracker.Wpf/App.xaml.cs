@@ -6,6 +6,7 @@ using System.Windows;
 using SystemOneProductivityTracker.Application.Interfaces;
 using SystemOneProductivityTracker.Application.Services;
 using SystemOneProductivityTracker.Infrastructure;
+using SystemOneProductivityTracker.Infrastructure.Stores;
 using SystemOneProductivityTracker.Wpf.ViewModels;
 using NotifyIcon = System.Windows.Forms.NotifyIcon;
 
@@ -46,6 +47,10 @@ public partial class App : System.Windows.Application
         var mainWindow = Services.GetRequiredService<MainWindow>();
         _ = Services.GetRequiredService<ActivityMonitorService>();
         _ = Services.GetRequiredService<SessionRecorderService>();
+        _ = Services.GetRequiredService<ITrackedAppStore>();
+        _ = Services.GetRequiredService<EnforecementService>();
+        var lifecycle = Services.GetRequiredService<MonitorLifecycleService>();
+        _ = lifecycle.RunScheduleChecksAsync(CancellationToken.None);
 
         MainWindow.Closing += MainWindow_Closing;
         SetupTrayIcon();
@@ -72,6 +77,9 @@ public partial class App : System.Windows.Application
         services.AddSingleton<ActivityMonitorService>();
         services.AddSingleton<SessionRecorderService>();
         services.AddSingleton<IBlockScheduleService, BlockScheduleService>();
+        services.AddSingleton<ITrackedAppStore, TrackedAppsStore>();
+        services.AddSingleton<EnforecementService>();
+        services.AddSingleton<MonitorLifecycleService>();
 
         services.AddSingleton<MainWindow>();
     }
@@ -81,7 +89,7 @@ public partial class App : System.Windows.Application
         var recorder = Services.GetService<SessionRecorderService>();
         if(recorder is not null)
         {
-            await recorder.FlushCurrentSessionToDbAsync();
+            await recorder.FlushCurrentSessionToDbAsync(CancellationToken.None);
         }
 
         if (Services is IAsyncDisposable asyncDisposable)

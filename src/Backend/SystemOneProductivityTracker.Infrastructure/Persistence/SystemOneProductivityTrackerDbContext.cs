@@ -226,6 +226,9 @@ internal sealed class PlannedBlockConfiguration : IEntityTypeConfiguration<Plann
             .HasMaxLength(150)
             .IsRequired();
 
+        builder.Property(e => e.Description)
+            .HasMaxLength(450);
+
         builder.Property(e => e.StartDate)
             .HasColumnType("date")
             .IsRequired();
@@ -268,10 +271,7 @@ internal sealed class PlannedBlockConfiguration : IEntityTypeConfiguration<Plann
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(e => e.AllowedCategories)
-            .WithMany();
-
-        builder.HasMany(e => e.AllowedApps)
-            .WithMany();
+            .WithMany(category => category.PlannedBlocks);
 
         builder.HasOne<IdentityUser>()
             .WithMany()

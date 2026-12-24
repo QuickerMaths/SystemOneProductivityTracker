@@ -19,16 +19,23 @@ public sealed class WpfAuthService : IAuthService
         _scopeFactory = scopeFactory;
     }
 
-    public async Task<AuthResult> LoginAsync(string email, string password)
+    public async Task<AuthResult> LoginAsync(string email, string password, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         using var scope = _scopeFactory.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
 
         var user = await userManager.FindByEmailAsync(email);
-        if (user is null || !await userManager.CheckPasswordAsync(user, password))
+        cancellationToken.ThrowIfCancellationRequested();
+        if (user is null)
         {
             return new AuthResult(false, "Nieprawidłowy adres e-mail lub hasło.");
         }
+
+        var passwordIsValid = await userManager.CheckPasswordAsync(user, password);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!passwordIsValid)
+            return new AuthResult(false, "Nieprawidłowy adres e-mail lub hasło.");
 
         CurrentUserId = user.Id;
         CurrentUserEmail = user.Email;
@@ -37,13 +44,15 @@ public sealed class WpfAuthService : IAuthService
         return new AuthResult(true);
     }
 
-    public async Task<AuthResult> RegisterAsync(string email, string password)
+    public async Task<AuthResult> RegisterAsync(string email, string password, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         using var scope = _scopeFactory.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
 
         var user = new IdentityUser { UserName = email, Email = email };
         var result = await userManager.CreateAsync(user, password);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (!result.Succeeded)
         {

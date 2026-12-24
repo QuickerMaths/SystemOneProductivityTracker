@@ -10,7 +10,7 @@ public interface IAuthService
 
     event Action? AuthenticationStateChanged;
 
-    Task<AuthResult> LoginAsync(string email, string password);
-    Task<AuthResult> RegisterAsync(string email, string password);
+    Task<AuthResult> LoginAsync(string email, string password, CancellationToken cancellationToken);
+    Task<AuthResult> RegisterAsync(string email, string password, CancellationToken cancellationToken);
     void Logout();
 }

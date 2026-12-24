@@ -13,6 +13,7 @@ public sealed class PlannedBlockViewModel : ViewModelBase
     private readonly IPlannedBlockRepository _plannedBlockRepository;
     private readonly IAuthService _authService;
     private readonly IBlockScheduleService _blockScheduleService;
+    private readonly AsyncRelayCommand _saveCommand;
     private string _title = string.Empty;
     private DateTime _startDate = DateTime.Today;
     private string _startTime = "09:00";
@@ -102,15 +103,17 @@ public sealed class PlannedBlockViewModel : ViewModelBase
         _authService = authService;
         _blockScheduleService = blockScheduleService;
 
-        SaveCommand = new AsyncRelayCommand(_ => SaveAsync());
+        _saveCommand = new AsyncRelayCommand((_, cancellationToken) => SaveAsync(cancellationToken));
+        SaveCommand = _saveCommand;
         CancelCommand = new AsyncRelayCommand(_ =>
         {
+            _saveCommand.Cancel();
             CloseRequested?.Invoke();
             return Task.CompletedTask;
         });
     }
 
-    private async Task SaveAsync()
+    private async Task SaveAsync(CancellationToken cancellationToken)
     {
         StatusMessage = string.Empty;
 
@@ -152,9 +155,11 @@ public sealed class PlannedBlockViewModel : ViewModelBase
             return;
         }
 
+        //TODO: add description field to PlannedBlock and PlannedBlockViewModel
         var plannedBlock = new PlannedBlock
         {
             Title = Title.Trim(),
+            Description = "",
             StartDate = startDate,
             StartTime = startTime,
             EndTime = endTime,
@@ -175,14 +180,17 @@ public sealed class PlannedBlockViewModel : ViewModelBase
 
         try
         {
-            if (await _blockScheduleService.FindOverlapAsync(plannedBlock) is not null)
+            if (await _blockScheduleService.FindOverlapAsync(plannedBlock, cancellationToken) is not null)
             {
                 StatusMessage = Strings.PlannedBlockOverlapValidation;
                 return;
             }
 
-            await _plannedBlockRepository.AddPlannedBlockAsync(plannedBlock);
+            await _plannedBlockRepository.AddPlannedBlockAsync(plannedBlock, cancellationToken);
             CloseRequested?.Invoke();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
         }
         catch
         {

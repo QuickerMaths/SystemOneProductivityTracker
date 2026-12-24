@@ -27,12 +27,12 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                     b.Property<string>("AllowedCategoriesAppCategoryId")
                         .HasColumnType("nvarchar(36)");
 
-                    b.Property<string>("PlannedBlockId")
+                    b.Property<string>("PlannedBlocksPlannedBlockId")
                         .HasColumnType("nvarchar(36)");
 
-                    b.HasKey("AllowedCategoriesAppCategoryId", "PlannedBlockId");
+                    b.HasKey("AllowedCategoriesAppCategoryId", "PlannedBlocksPlannedBlockId");
 
-                    b.HasIndex("PlannedBlockId");
+                    b.HasIndex("PlannedBlocksPlannedBlockId");
 
                     b.ToTable("AppCategoryPlannedBlock");
                 });
@@ -235,21 +235,6 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("PlannedBlockTrackedApp", b =>
-                {
-                    b.Property<string>("AllowedAppsTrackedAppId")
-                        .HasColumnType("nvarchar(36)");
-
-                    b.Property<string>("PlannedBlockId")
-                        .HasColumnType("nvarchar(36)");
-
-                    b.HasKey("AllowedAppsTrackedAppId", "PlannedBlockId");
-
-                    b.HasIndex("PlannedBlockId");
-
-                    b.ToTable("PlannedBlockTrackedApp");
-                });
-
             modelBuilder.Entity("SystemOneProductivityTracker.Domain.Entities.ActivitySession", b =>
                 {
                     b.Property<string>("ActivitySessionId")
@@ -439,6 +424,11 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(36)
                         .HasColumnType("nvarchar(36)");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<TimeOnly>("EndTime")
                         .HasColumnType("time(0)");
 
@@ -557,7 +547,7 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
 
                     b.HasOne("SystemOneProductivityTracker.Domain.Entities.PlannedBlock", null)
                         .WithMany()
-                        .HasForeignKey("PlannedBlockId")
+                        .HasForeignKey("PlannedBlocksPlannedBlockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -609,21 +599,6 @@ namespace SystemOneProductivityTracker.Infrastructure.Persistence.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("PlannedBlockTrackedApp", b =>
-                {
-                    b.HasOne("SystemOneProductivityTracker.Domain.Entities.TrackedApp", null)
-                        .WithMany()
-                        .HasForeignKey("AllowedAppsTrackedAppId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("SystemOneProductivityTracker.Domain.Entities.PlannedBlock", null)
-                        .WithMany()
-                        .HasForeignKey("PlannedBlockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

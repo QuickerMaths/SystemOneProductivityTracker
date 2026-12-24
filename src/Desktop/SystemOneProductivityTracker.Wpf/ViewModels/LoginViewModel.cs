@@ -43,7 +43,7 @@ public sealed class LoginViewModel : ViewModelBase
 
     private bool CanExecuteAuth(object? parameter) => !IsBusy && !string.IsNullOrWhiteSpace(Email);
 
-    private async Task ExecuteLoginAsync(object? parameter)
+    private async Task ExecuteLoginAsync(object? parameter, CancellationToken cancellationToken)
     {
         var password = (parameter as PasswordBox)?.Password ?? string.Empty;
         if (string.IsNullOrWhiteSpace(password))
@@ -55,16 +55,21 @@ public sealed class LoginViewModel : ViewModelBase
         IsBusy = true;
         ErrorMessage = string.Empty;
 
-        var result = await _authService.LoginAsync(Email.Trim(), password);
-        if (!result.Succeeded)
+        try
         {
-            ErrorMessage = result.ErrorMessage ?? Strings.LoginFailure;
+            var result = await _authService.LoginAsync(Email.Trim(), password, cancellationToken);
+            if (!result.Succeeded)
+            {
+                ErrorMessage = result.ErrorMessage ?? Strings.LoginFailure;
+            }
         }
-
-        IsBusy = false;
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
-    private async Task ExecuteRegisterAsync(object? parameter)
+    private async Task ExecuteRegisterAsync(object? parameter, CancellationToken cancellationToken)
     {
         var password = (parameter as PasswordBox)?.Password ?? string.Empty;
         if (string.IsNullOrWhiteSpace(password))
@@ -76,12 +81,17 @@ public sealed class LoginViewModel : ViewModelBase
         IsBusy = true;
         ErrorMessage = string.Empty;
 
-        var result = await _authService.RegisterAsync(Email.Trim(), password);
-        if (!result.Succeeded)
+        try
         {
-            ErrorMessage = result.ErrorMessage ?? Strings.RegisterFailure;
+            var result = await _authService.RegisterAsync(Email.Trim(), password, cancellationToken);
+            if (!result.Succeeded)
+            {
+                ErrorMessage = result.ErrorMessage ?? Strings.RegisterFailure;
+            }
         }
-
-        IsBusy = false;
+        finally
+        {
+            IsBusy = false;
+        }
     }
 }

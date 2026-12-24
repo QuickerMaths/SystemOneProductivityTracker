@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using SystemOneProductivityTracker.Application.Interfaces;
 using SystemOneProductivityTracker.Domain.Entities;
 
@@ -6,33 +7,51 @@ namespace SystemOneProductivityTracker.Application.Services;
 public sealed class BlockScheduleService : IBlockScheduleService
 {
     private readonly IPlannedBlockRepository _plannedBlockRepository;
-    private readonly IAuthService _auth;
+    private readonly IAuthService _authService;
+    public List<AppCategory>? allowedCategories { get; private set; }
+    public List<TrackedApp>? alwaysAllowedApps { get; private set; }
+    public BlockOccurrence? currentBlock { get; private set; }
 
-    public BlockScheduleService(IPlannedBlockRepository plannedBlockRepository, IAuthService auth)
+    public BlockScheduleService(IPlannedBlockRepository plannedBlockRepository,
+        IAuthService authService)
     {
         _plannedBlockRepository = plannedBlockRepository;
-        _auth = auth;
+        _authService = authService;
     }
 
-    public async Task<BlockOccurrence?> GetActiveAsync(DateTime localNow)
+    public async Task<BlockOccurrence?> RefreshActiveAsync(DateTime localNow, CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(localNow);
-        var blocks = await LoadBlocksAsync(today.AddDays(-1), today);
+        var blocks = await LoadBlocksAsync(today.AddDays(-1), today, cancellationToken);
+        var nextBlock = blocks
+            .SelectMany(b => BlockOccurrences.InRange(
+                b,
+                today.AddDays(-1),
+                today))
+            .FirstOrDefault(b => b.Start <= localNow && localNow < b.End);
 
-        return blocks
-            .SelectMany(b => BlockOccurrences.InRange(b, today.AddDays(-1), today))
-            .FirstOrDefault(o => o.Start <= localNow && localNow < o.End);
+        if(!IsSameOccurence(currentBlock, nextBlock))
+        {
+            Debug.WriteLine($"Active block changed from {currentBlock?.Block.Title} to {nextBlock?.Block.Title}");
+            currentBlock = nextBlock;
+        }
+
+        return currentBlock;
     }
 
-    public async Task<bool> CanModifyAsync(PlannedBlock block, DateTime localNow)
+    private static bool IsSameOccurence(BlockOccurrence? a, BlockOccurrence? b) =>
+        a?.Block.PlannedBlockId == b?.Block.PlannedBlockId
+        && a?.Start == b?.Start
+        && a?.End == b?.End;
+
+    public async Task<bool> CanModifyAsync(PlannedBlock block, DateTime localNow, CancellationToken cancellationToken)
     {
-        var active = await GetActiveAsync(localNow);
-        return active?.Block.PlannedBlockId != block.PlannedBlockId;
+        return currentBlock is null || currentBlock.Block.PlannedBlockId != block.PlannedBlockId;
     }
 
-    public async Task<BlockOccurrence?> FindOverlapAsync(PlannedBlock candidate)
+    public async Task<BlockOccurrence?> FindOverlapAsync(PlannedBlock candidate, CancellationToken cancellationToken)
     {
-        var others = await LoadBlocksAsync(DateOnly.MinValue, DateOnly.MaxValue);
+        var others = await LoadBlocksAsync(DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
 
         foreach (var other in others.Where(o => o.PlannedBlockId != candidate.PlannedBlockId))
         {
@@ -49,8 +68,8 @@ public sealed class BlockScheduleService : IBlockScheduleService
         return null;
     }
 
-    public Task<List<PlannedBlock>> LoadBlocksAsync(DateOnly from, DateOnly to)
+    public Task<List<PlannedBlock>> LoadBlocksAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        return _plannedBlockRepository.LoadPlannedBlocksAsync(_auth.CurrentUserId, from, to);
+        return _plannedBlockRepository.LoadPlannedBlocksAsync(_authService.CurrentUserId, from, to, cancellationToken);
     }
 }

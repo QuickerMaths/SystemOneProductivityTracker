@@ -10,5 +10,6 @@ public sealed class AppCategory
     #region Relations
     public string? UserId { get; set; }
     public ICollection<TrackedApp> TrackedApps { get; set; } = new List<TrackedApp>();
+    public ICollection<PlannedBlock> PlannedBlocks { get; set; } = new List<PlannedBlock>();
     #endregion
 }

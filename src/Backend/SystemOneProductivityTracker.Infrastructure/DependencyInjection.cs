@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using System.Diagnostics;
 using SystemOneProductivityTracker.Application.Interfaces;
 using SystemOneProductivityTracker.Infrastructure.Identity;
 using SystemOneProductivityTracker.Infrastructure.Persistence;
@@ -43,6 +42,7 @@ public static class DependencyInjection
         services.AddSingleton<IPlannedBlockRepository, PlannedBlocksRepository>();
         services.AddSingleton<ITrackedAppRepository, TrackedAppsRepository>();
         services.AddSingleton<IActivitySessionRepository, ActivitySessionsRepository>();
+        services.AddSingleton<IAppCategoriesRepository, AppCategoryRepository>();
 
         services.AddLogging();
         services.AddDataProtection();

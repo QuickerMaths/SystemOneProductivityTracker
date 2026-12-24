@@ -14,10 +14,10 @@ public sealed class ActivitySessionsRepository : IActivitySessionRepository
         _contextFactory = contextFactory;
     }
 
-    public async Task SaveActivitySessionAsync(ActivitySession session)
+    public async Task SaveActivitySessionAsync(ActivitySession session, CancellationToken cancellationToken)
     {
-        await using var db = await _contextFactory.CreateDbContextAsync();
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         db.ActivitySessions.Add(session);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

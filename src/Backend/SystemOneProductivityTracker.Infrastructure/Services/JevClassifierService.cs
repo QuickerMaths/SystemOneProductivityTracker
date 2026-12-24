@@ -1,11 +1,7 @@
 ﻿using Jev.Net;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Query;
 using System.Diagnostics;
-using System.Net.Sockets;
 using SystemOneProductivityTracker.Application.Interfaces;
 using SystemOneProductivityTracker.Domain.Entities;
-using SystemOneProductivityTracker.Infrastructure.Persistence;
 
 namespace SystemOneProductivityTracker.Application.Services
 {
@@ -17,63 +13,53 @@ namespace SystemOneProductivityTracker.Application.Services
 
     public sealed class JevClassifierService : IJevClassficationService
     {
-        private readonly IDbContextFactory<SystemOneProductivityTrackerDbContext> _dbFactory;
-        private IAuthService _authService;
         private readonly ITypeSafeClient _typeSafeClient;
-        private List<string> _categories;
 
-        private PlannedBlock _currentBlock;
-        
-        public JevClassifierService(
-            IDbContextFactory<SystemOneProductivityTrackerDbContext> dbFactory,
-            IAuthService authService,
-            ITypeSafeClient typeSafeClient)
+        public event Action<JevClassificationResult>? AppClassified;
+
+        public JevClassifierService(ITypeSafeClient typeSafeClient)
         {
-            _dbFactory = dbFactory;
-            _authService = authService;
             _typeSafeClient = typeSafeClient;
         }
 
-        public async Task ClassifyAppAsync(JevClassificationRequest request)
-        {
-            await using var db = await _dbFactory.CreateDbContextAsync();
-
-            // TODO: narazie wczytujemy kategorie przy każdym requescie
-            // lepszy rozwiązaniem było by dodanie eventu utowrzenia nowej kategorii
-            // i odświeżania kategorii znajdujących się w pamięci tylko po wywołaniu
-            _categories = db.AppCategories
-                .Select(x => x.Name)
-                .ToList();
-
-            _currentBlock = db.PlannedBlocks
-                .FirstOrDefault()
-                ?? throw new Exception("404");
-
-            //TryCacheClassification();
-
-            await ModelClassificationAsync(request);
-        }
-
-        private void TryCacheClassification(JevClassificationRequest request)
+        public async Task ClassifyAppAsync(
+            JevClassificationRequest request,
+            BlockOccurrence currentBlock,
+            List<AppCategory> allowedCategories,
+            CancellationToken cancellationToken)
         {
 
-        }
-
-        private async Task ModelClassificationAsync(JevClassificationRequest request)
-        {
-            var state = $"Current block name is {_currentBlock.Title}. This block allows to run only processes related to it's name.";
+            var categories = new List<AppCategory>()
+            {
+                new AppCategory { Name = "Work", IsProductive = true, ColorHex = "#007ACC" },
+            };
+            cancellationToken.ThrowIfCancellationRequested();
+            //TODO: dodac description do kategorii i wyswietlac w promptcie
+            var state = $"Current block name is {currentBlock.Block.Title}. This block allows to run only processes related to it's name.";
             var questions = new Dictionary<string, Question>
             {
-                ["classification"] = new Choice(_categories, $"Classify the {request.ProcessName} process.")
+                ["classification"] = new Choice(
+                    categories.ToDictionary(
+                        category => category.Name,
+                        category => (JsonContent?)null),
+                    $"Classify the {request.ProcessName} process.")
             };
 
             try
             {
-                var result = await _typeSafeClient.SystemOneAsync<AppClassification>(state, questions);
+                var result = await _typeSafeClient.SystemOneAsync<AppClassification>(state, questions, null, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
 
                 string classification = result.Choices["classification"].Choice;
 
-                Debug.WriteLine(classification);
+                // TODO: zwrocic dopasowane category Id w evencie zapisac klasyfikacje w bazie i wywolac event update cache
+                var classificationResult = new JevClassificationResult(classification);
+
+                AppClassified?.Invoke(classificationResult);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
