@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Net.WebSockets;
 using SystemOneProductivityTracker.Application.Interfaces;
 using SystemOneProductivityTracker.Domain.Entities;
+using SystemOneProductivityTracker.Domain.Enums;
 
 namespace SystemOneProductivityTracker.Application.Services;
 
@@ -12,8 +14,10 @@ public sealed class BlockScheduleService : IBlockScheduleService
     public List<TrackedApp>? alwaysAllowedApps { get; private set; }
     public BlockOccurrence? currentBlock { get; private set; }
 
-    public BlockScheduleService(IPlannedBlockRepository plannedBlockRepository,
-        IAuthService authService)
+    public event Action? ScheduleChanged;
+
+
+    public BlockScheduleService(IPlannedBlockRepository plannedBlockRepository, IAuthService authService)
     {
         _plannedBlockRepository = plannedBlockRepository;
         _authService = authService;
@@ -72,4 +76,64 @@ public sealed class BlockScheduleService : IBlockScheduleService
     {
         return _plannedBlockRepository.LoadPlannedBlocksAsync(_authService.CurrentUserId, from, to, cancellationToken);
     }
+
+    public async Task<DateTime?> GetNextTransitionAsync(DateTime localNow, CancellationToken cancellationToken)
+    {
+        var blocks = await LoadBlocksAsync(DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
+
+        var today = DateOnly.FromDateTime(localNow);
+        DateTime? nextTransition = null;
+
+        foreach(var block in blocks)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if(block.RecurrenceType == RecurrenceType.None)
+            {
+                Consider(BlockOccurrences.ForDate(block, block.StartDate));
+                continue;
+            }
+
+            var firstDate = block.StartDate > today.AddDays(-1)
+                ? block.StartDate
+                : today.AddDays(-1);
+
+            for (var offset = 0; offset <=7; offset++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var date = firstDate.AddDays(offset);
+
+                if(block.RepeatUntil is { } repeatUntil && date > repeatUntil)
+                {
+                    break;
+                }
+
+                Consider(BlockOccurrences.ForDate(block, date));
+            }
+        }
+
+        return nextTransition;
+
+        void Consider(BlockOccurrence? blockOccurrence)
+        {
+            if(blockOccurrence is null)
+            {
+                return;
+            }
+
+            ConsiderBoundary(blockOccurrence.Start);
+            ConsiderBoundary(blockOccurrence.End);
+        }
+
+        void ConsiderBoundary(DateTime boundary)
+        {
+            if (boundary > localNow && (nextTransition is null || boundary < nextTransition.Value))
+            {
+                nextTransition = boundary;
+            }
+        }
+    }
+
+    public void NotifyScheduleChanged() => ScheduleChanged?.Invoke();
 }

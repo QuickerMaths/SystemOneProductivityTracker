@@ -51,7 +51,7 @@ namespace SystemOneProductivityTracker.Application.Services
                     ProcessName = obj.ProcessName
                 };
 
-                await _classificationService.ClassifyAppAsync(request, _blockScheduleService.currentBlock, _blockScheduleService.allowedCategories, _ct);
+                // await _classificationService.ClassifyAppAsync(request, _blockScheduleService.currentBlock, _blockScheduleService.allowedCategories, _ct);
             }
         }
 

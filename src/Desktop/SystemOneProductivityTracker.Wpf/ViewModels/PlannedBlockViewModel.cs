@@ -187,6 +187,7 @@ public sealed class PlannedBlockViewModel : ViewModelBase
             }
 
             await _plannedBlockRepository.AddPlannedBlockAsync(plannedBlock, cancellationToken);
+            _blockScheduleService.NotifyScheduleChanged();
             CloseRequested?.Invoke();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

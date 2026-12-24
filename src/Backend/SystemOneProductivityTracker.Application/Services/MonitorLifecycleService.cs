@@ -12,6 +12,7 @@ public sealed class MonitorLifecycleService : IDisposable
     private readonly ITrackedAppStore _trackedApps;
     private readonly CancellationTokenSource _stop = new();
     private readonly SemaphoreSlim _reconcileLock = new(1, 1);
+    private readonly SemaphoreSlim _wakeSignal = new(0, 1);
 
     private bool _monitorWasRunning;
     private string? _loadedUserId;
@@ -30,6 +31,21 @@ public sealed class MonitorLifecycleService : IDisposable
         _trackedApps = trackedApps;
 
         _authService.AuthenticationStateChanged += OnAuthenticationStateChanged;
+        _blockSchedule.ScheduleChanged += OnScheduleChanged;
+    }
+
+    private void OnScheduleChanged() => Wake();
+    private void OnAuthenticationStateChanged() => Wake();
+
+    private void Wake()
+    {
+        try
+        {
+            _wakeSignal.Release();
+        }
+        catch (SemaphoreFullException)
+        {
+        }
     }
 
     public async Task RunScheduleChecksAsync(CancellationToken cancellationToken)
@@ -40,21 +56,26 @@ public sealed class MonitorLifecycleService : IDisposable
         {
             Debug.WriteLine("Running schedule checks...");
             await ReconcileAsync(linked.Token);
-            await Task.Delay(TimeSpan.FromSeconds(10), linked.Token);
+
+            var now = DateTime.Now;
+            var nextTransition = _authService.IsAuthenticated
+                ? await _blockSchedule.GetNextTransitionAsync(now, linked.Token)
+                : null;
+
+            var wait = nextTransition is { } transition
+                ? transition - now
+                : TimeSpan.FromMinutes(5);
+
+            if (wait <= TimeSpan.Zero || wait > TimeSpan.FromMinutes(5))
+            {
+                wait = TimeSpan.FromMinutes(5);
+            }
+
+            await _wakeSignal.WaitAsync(wait, linked.Token);
         }
     }
 
-    private async void OnAuthenticationStateChanged()
-    {
-        try
-        {
-            Debug.WriteLine("Authentication state changed, reconciling...");
-            await ReconcileAsync(_stop.Token);
-        }
-        catch(OperationCanceledException) when (_stop.IsCancellationRequested)
-        {
-        }
-    }
+    public void NotifyScheduleChanged() => Wake();
 
     private async Task ReconcileAsync(CancellationToken cancellationToken)
     {
@@ -89,6 +110,7 @@ public sealed class MonitorLifecycleService : IDisposable
 
             if(activeBlock is not null)
             {
+                Debug.WriteLine($"Active block: {activeBlock.Block.Title} ({activeBlock.Start} - {activeBlock.End})");
                 _monitor.Start();
                 _monitorWasRunning = true;
             }
@@ -113,6 +135,7 @@ public sealed class MonitorLifecycleService : IDisposable
     public void Dispose()
     {
         _authService.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+        _blockSchedule.ScheduleChanged -= OnScheduleChanged;
         _stop.Cancel();
         _stop.Dispose();
         _reconcileLock.Dispose();
